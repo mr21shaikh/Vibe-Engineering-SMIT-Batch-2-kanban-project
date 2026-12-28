@@ -7,7 +7,7 @@ A clean, modern Kanban project-management web application built with Next.js, Ty
 - Single board with five fixed columns that can be renamed inline.
 - Cards contain a title, details, and a responsible person.
 - Drag-and-drop cards across columns and within columns.
-- Add and delete cards (no archive, search, persistence, or authentication).
+- Add and delete cards, with per-user Supabase authentication and persistence.
 - Day and Night modes using a high-contrast, three-accent professional palette (Indigo, Amber, Emerald).
 - Pre-populated with realistic dummy data on load.
 
@@ -54,6 +54,20 @@ npm run dev
 ```
 
 Open `http://localhost:3000` in your browser.
+
+## Supabase setup
+
+The app uses Supabase email/password authentication and stores one private board
+per user. Copy `frontend/.env.example` to `frontend/.env.local` and set your
+Supabase project URL and publishable key. Do not add a database password or
+service-role/secret key to a `NEXT_PUBLIC_` variable.
+
+Apply `frontend/supabase/migrations/20261228120000_create_private_boards.sql`
+in the Supabase SQL Editor before signing in. The migration creates the
+`public.boards` table and enables Row Level Security so authenticated users can
+only access their own board. Configure email confirmation and the allowed
+redirect/site URLs in Supabase Authentication settings for your local and
+production domains.
 
 ## Running Tests
 

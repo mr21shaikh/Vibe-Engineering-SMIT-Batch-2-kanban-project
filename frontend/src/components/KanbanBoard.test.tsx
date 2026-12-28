@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { KanbanBoard } from "./KanbanBoard";
 
 describe("KanbanBoard component", () => {
@@ -44,6 +44,7 @@ describe("KanbanBoard component", () => {
     fireEvent.change(screen.getByLabelText("Card title"), {
       target: { value: "Harden CSP headers" },
     });
+
     fireEvent.change(screen.getByLabelText("Card details"), {
       target: { value: "Restrict script-src to self and verified nonces." },
     });
@@ -59,6 +60,31 @@ describe("KanbanBoard component", () => {
     ).toBeInTheDocument();
     expect(within(backlog).getByText("Aria Chen")).toBeInTheDocument();
     expect(screen.getByTestId("total-cards")).toHaveTextContent("10 cards");
+  });
+
+  it("reports board changes to its persistence owner", () => {
+    const onColumnsChange = vi.fn();
+    render(<KanbanBoard onColumnsChange={onColumnsChange} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Add card to Backlog" }));
+    fireEvent.change(screen.getByLabelText("Card title"), {
+      target: { value: "Persist this task" },
+    });
+    fireEvent.change(screen.getByLabelText("Responsible person"), {
+      target: { value: "Aria Chen" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add card" }));
+
+    expect(onColumnsChange).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "col-backlog",
+          cards: expect.arrayContaining([
+            expect.objectContaining({ title: "Persist this task" }),
+          ]),
+        }),
+      ])
+    );
   });
 
   it("deletes a card from a column", () => {

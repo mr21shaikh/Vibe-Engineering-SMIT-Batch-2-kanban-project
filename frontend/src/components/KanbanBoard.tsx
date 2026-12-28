@@ -30,8 +30,17 @@ import {
 import { KanbanCard } from "./KanbanCard";
 import { KanbanColumn } from "./KanbanColumn";
 
-export function KanbanBoard() {
-  const [columns, setColumns] = useState<Column[]>(INITIAL_COLUMNS);
+interface KanbanBoardProps {
+  columns?: Column[];
+  onColumnsChange?: (columns: Column[]) => void;
+}
+
+export function KanbanBoard({
+  columns: controlledColumns,
+  onColumnsChange,
+}: KanbanBoardProps) {
+  const [localColumns, setLocalColumns] = useState<Column[]>(INITIAL_COLUMNS);
+  const columns = controlledColumns ?? localColumns;
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [activeDrag, setActiveDrag] = useState<{
     card: Card;
@@ -53,16 +62,24 @@ export function KanbanBoard() {
 
   const totalCards = columns.reduce((sum, col) => sum + col.cards.length, 0);
 
+  function updateColumns(nextColumns: Column[]) {
+    if (onColumnsChange) {
+      onColumnsChange(nextColumns);
+    } else {
+      setLocalColumns(nextColumns);
+    }
+  }
+
   function handleRenameColumn(columnId: string, title: string) {
-    setColumns((prev) => renameColumn(prev, columnId, title));
+    updateColumns(renameColumn(columns, columnId, title));
   }
 
   function handleAddCard(columnId: string, input: NewCardInput) {
-    setColumns((prev) => addCard(prev, columnId, input));
+    updateColumns(addCard(columns, columnId, input));
   }
 
   function handleDeleteCard(columnId: string, cardId: string) {
-    setColumns((prev) => deleteCard(prev, columnId, cardId));
+    updateColumns(deleteCard(columns, columnId, cardId));
   }
 
   function handleDragStart(event: DragStartEvent) {
@@ -81,14 +98,10 @@ export function KanbanBoard() {
     const activeId = String(active.id);
     const overId = String(over.id);
 
-    setColumns((prev) => {
-      const sourceCol = findColumnByCardOrId(prev, activeId);
-      const targetCol = findColumnByCardOrId(prev, overId);
-      if (!sourceCol || !targetCol || sourceCol.id === targetCol.id) {
-        return prev;
-      }
-      return moveCard(prev, activeId, overId);
-    });
+    const sourceCol = findColumnByCardOrId(columns, activeId);
+    const targetCol = findColumnByCardOrId(columns, overId);
+    if (!sourceCol || !targetCol || sourceCol.id === targetCol.id) return;
+    updateColumns(moveCard(columns, activeId, overId));
   }
 
   function handleDragEnd(event: DragEndEvent) {
@@ -99,7 +112,7 @@ export function KanbanBoard() {
     const activeId = String(active.id);
     const overId = String(over.id);
     if (activeId !== overId) {
-      setColumns((prev) => moveCard(prev, activeId, overId));
+      updateColumns(moveCard(columns, activeId, overId));
     }
   }
 
